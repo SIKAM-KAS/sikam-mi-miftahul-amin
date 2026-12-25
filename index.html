@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIKAM MI Miftahul Amin</title>
+<style>
+body{font-family:Arial;background:#f1f5f9;margin:0;color:#172b3a}
+header{background:#075b45;color:white;padding:20px;text-align:center}
+main{max-width:850px;margin:20px auto;padding:15px}
+.card{background:white;padding:18px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 8px #0001}
+input,select,button{width:100%;padding:12px;margin:6px 0;box-sizing:border-box;border:1px solid #ddd;border-radius:7px}
+button{background:#087653;color:white;border:0;font-weight:bold}
+.red{background:#b83232}
+h2{font-size:18px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}
+.hide{display:none}
+.total{font-size:22px;font-weight:bold;color:#087653}
+</style>
+</head>
+<body>
+<header>
+<h2>SIKAM MI MIFTAHUL AMIN</h2>
+<p>Sistem Informasi Kas Madrasah</p>
+</header>
+
+<main>
+<div class="card" id="login">
+<h2>LOGIN ADMIN</h2>
+<input id="user" placeholder="Nama pengguna">
+<input id="pass" type="password" placeholder="Kata sandi">
+<button onclick="masuk()">MASUK</button>
+<p id="pesan"></p>
+</div>
+
+<div id="app" class="hide">
+<div class="card">
+<h2>Dashboard Kas Madrasah</h2>
+<p>Saldo Kas Saat Ini</p>
+<div class="total" id="saldo">Rp0</div>
+<p id="tanggal"></p>
+</div>
+
+<div class="card">
+<h2>Tambah Transaksi</h2>
+<select id="jenis">
+<option value="masuk">Uang Masuk</option>
+<option value="keluar">Uang Keluar</option>
+</select>
+<input id="uraian" placeholder="Keterangan transaksi">
+<input id="jumlah" type="number" placeholder="Jumlah uang (Rp)">
+<input id="tgl" type="date">
+<button onclick="simpan()">SIMPAN TRANSAKSI</button>
+</div>
+
+<div class="card">
+<h2>Laporan Harian</h2>
+<input type="date" id="filter" onchange="tampil()">
+<p>Uang Masuk: <b id="harianMasuk">Rp0</b></p>
+<p>Uang Keluar: <b id="harianKeluar">Rp0</b></p>
+<p>Selisih: <b id="harianSaldo">Rp0</b></p>
+</div>
+
+<div class="card">
+<h2>Riwayat Transaksi</h2>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>Tanggal</th><th>Keterangan</th><th>Jenis</th><th>Jumlah</th></tr></thead>
+<tbody id="riwayat"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h2>Pengaturan Admin</h2>
+<input id="lama" type="password" placeholder="Kata sandi lama">
+<input id="baru" type="password" placeholder="Kata sandi baru">
+<button onclick="ganti()">UBAH KATA SANDI</button>
+<button onclick="cetak()">CETAK LAPORAN</button>
+<button class="red" onclick="keluar()">KELUAR</button>
+</div>
+</div>
+</main>
+
+<script>
+let transaksi=JSON.parse(localStorage.getItem('transaksi')||'[]');
+let password=localStorage.getItem('password')||'admin123';
+
+function rupiah(n){
+return 'Rp'+Number(n).toLocaleString('id-ID');
+}
+function masuk(){
+if(user.value==='admin'&&pass.value===password){
+login.classList.add('hide');
+app.classList.remove('hide');
+tampil();
+}else{pesan.textContent='Nama pengguna atau kata sandi salah!';}
+}
+function simpan(){
+let j=Number(jumlah.value);
+if(!uraian.value||!j||!tgl.value){alert('Lengkapi semua data!');return;}
+transaksi.push({
+tanggal:tgl.value,
+uraian:uraian.value,
+jenis:jenis.value,
+jumlah:j
+});
+localStorage.setItem('transaksi',JSON.stringify(transaksi));
+uraian.value='';jumlah.value='';
+tampil();
+alert('Transaksi berhasil disimpan!');
+}
+function tampil(){
+let total=0,masuk=0,keluar=0;
+let hari=filter.value||new Date().toISOString().slice(0,10);
+let html='';
+transaksi.forEach(t=>{
+if(t.jenis==='masuk')total+=t.jumlah;
+else total-=t.jumlah;
+if(t.tanggal===hari){
+if(t.jenis==='masuk')masuk+=t.jumlah;
+else keluar+=t.jumlah;
+}
+html+=`<tr><td>${t.tanggal}</td><td>${t.uraian}</td><td>${t.jenis}</td><td>${rupiah(t.jumlah)}</td></tr>`;
+});
+saldo.textContent=rupiah(total);
+harianMasuk.textContent=rupiah(masuk);
+harianKeluar.textContent=rupiah(keluar);
+harianSaldo.textContent=rupiah(masuk-keluar);
+riwayat.innerHTML=html||'<tr><td colspan="4">Belum ada transaksi</td></tr>';
+tanggal.textContent='Tanggal: '+hari;
+}
+function ganti(){
+if(lama.value!==password){alert('Kata sandi lama salah');return;}
+if(!baru.value){alert('Masukkan kata sandi baru');return;}
+password=baru.value;
+localStorage.setItem('password',password);
+alert('Kata sandi berhasil diubah');
+lama.value='';baru.value='';
+}
+function cetak(){window.print();}
+function keluar(){
+app.classList.add('hide');
+login.classList.remove('hide');
+pass.value='';
+}
+tgl.value=new Date().toISOString().slice(0,10);
+filter.value=new Date().toISOString().slice(0,10);
+</script>
+</body>
+</html>
